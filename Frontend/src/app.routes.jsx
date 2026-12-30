@@ -4,6 +4,10 @@ import Register from "./features/auth/pages/Register";
 import Protected from "./features/auth/components/Protected";
 import Home from "./features/interview/pages/Home";
 import Interview from "./features/interview/pages/Interview";
+import PrivacyPolicy from "./features/info/pages/PrivacyPolicy";
+import TermsOfService from "./features/info/pages/TermsOfService";
+import HelpCenter from "./features/info/pages/HelpCenter";
+import NotFoundPage from "./components/NotFoundPage";
 
 
 export const router = createBrowserRouter([
@@ -20,7 +24,23 @@ export const router = createBrowserRouter([
         element: <Protected><Home /></Protected>
     },
     {
-        path:"/interview/:interviewId",
+        path: "/interview/:interviewId",
         element: <Protected><Interview /></Protected>
+    },
+    {
+        path: "/privacy-policy",
+        element: <PrivacyPolicy />
+    },
+    {
+        path: "/terms-of-service",
+        element: <TermsOfService />
+    },
+    {
+        path: "/help-center",
+        element: <HelpCenter />
+    },
+    {
+        path: "*",
+        element: <NotFoundPage />
     }
 ])

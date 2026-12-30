@@ -2,36 +2,49 @@ const userModel = require("../models/user.model");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const tokenBlacklistModel = require("../models/blacklist.model");
+const ApiError = require("../utils/ApiError");
+const asyncHandler = require("../utils/asyncHandler");
+
+/**
+ * Shared cookie options for auth tokens.
+ * Uses stricter security flags in production while working over HTTP on localhost in development.
+ */
+const getCookieOptions = () => ({
+  httpOnly: true,
+  sameSite: "lax",
+  secure: process.env.NODE_ENV === "production",
+  maxAge: 24 * 60 * 60 * 1000, // 1 day
+});
 
 /**
  * @name registerUserController
  * @description register a new user, expects username, email and password in the request body
  * @access Public
  */
-async function registerUserController(req, res) {
+const registerUserController = asyncHandler(async (req, res) => {
   const { username, email, password } = req.body;
 
-  if (!username || !email || !password) {
-    return res.status(400).json({
-      message: "Please provide username, email and password",
-    });
+  if (!username?.trim() || !email?.trim() || !password) {
+    throw new ApiError(400, "Please provide username, email and password.");
+  }
+
+  if (password.length < 6) {
+    throw new ApiError(400, "Password must be at least 6 characters long.");
   }
 
   const isUserAlreadyExists = await userModel.findOne({
-    $or: [{ username }, { email }],
+    $or: [{ username: username.trim() }, { email: email.trim().toLowerCase() }],
   });
 
   if (isUserAlreadyExists) {
-    return res.status(400).json({
-      message: "Account already exists with this email address or username",
-    });
+    throw new ApiError(409, "Account already exists with this email address or username.");
   }
 
   const hash = await bcrypt.hash(password, 10);
 
   const user = await userModel.create({
-    username,
-    email,
+    username: username.trim(),
+    email: email.trim().toLowerCase(),
     password: hash,
   });
 
@@ -41,9 +54,10 @@ async function registerUserController(req, res) {
     { expiresIn: "1d" },
   );
 
-  res.cookie("token", token);
+  res.cookie("token", token, getCookieOptions());
 
   res.status(201).json({
+    success: true,
     message: "User registered successfully",
     user: {
       id: user._id,
@@ -51,30 +65,30 @@ async function registerUserController(req, res) {
       email: user.email,
     },
   });
-}
+});
 
 /**
  * @name loginUserController
  * @description login a user, expects email and password in the request body
  * @access Public
  */
-async function loginUserController(req, res) {
+const loginUserController = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
 
-  const user = await userModel.findOne({ email });
+  if (!email?.trim() || !password) {
+    throw new ApiError(400, "Please provide both email and password.");
+  }
+
+  const user = await userModel.findOne({ email: email.trim().toLowerCase() });
 
   if (!user) {
-    return res.status(400).json({
-      message: "Invalid email or password",
-    });
+    throw new ApiError(401, "Invalid email or password.");
   }
 
   const isPasswordValid = await bcrypt.compare(password, user.password);
 
   if (!isPasswordValid) {
-    return res.status(400).json({
-      message: "Invalid email or password",
-    });
+    throw new ApiError(401, "Invalid email or password.");
   }
 
   const token = jwt.sign(
@@ -83,8 +97,9 @@ async function loginUserController(req, res) {
     { expiresIn: "1d" },
   );
 
-  res.cookie("token", token);
+  res.cookie("token", token, getCookieOptions());
   res.status(200).json({
+    success: true,
     message: "User loggedIn successfully.",
     user: {
       id: user._id,
@@ -92,14 +107,14 @@ async function loginUserController(req, res) {
       email: user.email,
     },
   });
-}
+});
 
 /**
  * @name logoutUserController
  * @description clear token from user cookie and add the token in blacklist
  * @access public
  */
-async function logoutUserController(req, res) {
+const logoutUserController = asyncHandler(async (req, res) => {
   const token = req.cookies.token;
 
   if (token) {
@@ -109,19 +124,25 @@ async function logoutUserController(req, res) {
   res.clearCookie("token");
 
   res.status(200).json({
+    success: true,
     message: "User logged out successfully",
   });
-}
+});
 
 /**
  * @name getMeController
  * @description get the current logged in user details.
  * @access private
  */
-async function getMeController(req, res) {
+const getMeController = asyncHandler(async (req, res) => {
   const user = await userModel.findById(req.user.id);
 
+  if (!user) {
+    throw new ApiError(404, "User account not found.");
+  }
+
   res.status(200).json({
+    success: true,
     message: "User details fetched successfully",
     user: {
       id: user._id,
@@ -129,7 +150,7 @@ async function getMeController(req, res) {
       email: user.email,
     },
   });
-}
+});
 
 module.exports = {
   registerUserController,

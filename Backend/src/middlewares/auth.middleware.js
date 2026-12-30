@@ -1,16 +1,19 @@
 const jwt = require("jsonwebtoken")
 const tokenBlacklistModel = require("../models/blacklist.model")
+const ApiError = require("../utils/ApiError")
+const asyncHandler = require("../utils/asyncHandler")
 
 
-
-async function authUser(req, res, next) {
+/**
+ * Verifies the JWT cookie, checks the logout blacklist, and attaches `req.user`.
+ * Throws `ApiError(401)` for missing, blacklisted, or invalid tokens.
+ */
+const authUser = asyncHandler(async (req, res, next) => {
 
     const token = req.cookies.token
 
     if (!token) {
-        return res.status(401).json({
-            message: "Token not provided."
-        })
+        throw new ApiError(401, "Authentication required. Please log in.")
     }
 
     const isTokenBlacklisted = await tokenBlacklistModel.findOne({
@@ -18,26 +21,14 @@ async function authUser(req, res, next) {
     })
 
     if (isTokenBlacklisted) {
-        return res.status(401).json({
-            message: "token is invalid"
-        })
+        throw new ApiError(401, "Your session has ended. Please log in again.")
     }
 
-    try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET)
+    const decoded = jwt.verify(token, process.env.JWT_SECRET)
+    req.user = decoded
 
-        req.user = decoded
-
-        next()
-
-    } catch (err) {
-
-        return res.status(401).json({
-            message: "Invalid token."
-        })
-    }
-
-}
+    next()
+})
 
 
 module.exports = { authUser }

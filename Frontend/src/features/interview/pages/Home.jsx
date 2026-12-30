@@ -1,21 +1,48 @@
 import React, { useState, useRef } from 'react'
 import "../style/home.scss"
 import { useInterview } from '../hooks/useInterview.js'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
+import ErrorBanner from '../../../components/ErrorBanner.jsx'
 
 const Home = () => {
 
-    const { loading, generateReport,reports } = useInterview()
+    const { loading, error, clearError, generateReport, reports } = useInterview()
     const [ jobDescription, setJobDescription ] = useState("")
     const [ selfDescription, setSelfDescription ] = useState("")
+    const [ selectedFileName, setSelectedFileName ] = useState("")
+    const [ localError, setLocalError ] = useState("")
     const resumeInputRef = useRef()
 
     const navigate = useNavigate()
 
+    const handleFileChange = (e) => {
+        const file = e.target.files?.[ 0 ]
+        setSelectedFileName(file ? file.name : "")
+        if (localError) setLocalError("")
+    }
+
     const handleGenerateReport = async () => {
-        const resumeFile = resumeInputRef.current.files[ 0 ]
+        const resumeFile = resumeInputRef.current?.files?.[ 0 ]
+
+        // Basic client-side checks so users get instant feedback before calling the API
+        if (!jobDescription.trim()) {
+            setLocalError("Please enter a target job description.")
+            return
+        }
+        if (!resumeFile && !selfDescription.trim()) {
+            setLocalError("Please upload a resume PDF or enter your self-description.")
+            return
+        }
+        if (resumeFile && resumeFile.size > 3 * 1024 * 1024) {
+            setLocalError("Resume file is too large. Maximum allowed size is 3MB.")
+            return
+        }
+
+        setLocalError("")
         const data = await generateReport({ jobDescription, selfDescription, resumeFile })
-        navigate(`/interview/${data._id}`)
+        if (data?._id) {
+            navigate(`/interview/${data._id}`)
+        }
     }
 
     if (loading) {
@@ -35,6 +62,19 @@ const Home = () => {
                 <p>Let our AI analyze the job requirements and your unique profile to build a winning strategy.</p>
             </header>
 
+            {/* Error Alert Banner */}
+            {(localError || error) && (
+                <div style={{ width: "100%", maxWidth: "900px" }}>
+                    <ErrorBanner
+                        message={localError || error}
+                        onDismiss={() => {
+                            setLocalError("")
+                            clearError()
+                        }}
+                    />
+                </div>
+            )}
+
             {/* Main Card */}
             <div className='interview-card'>
                 <div className='interview-card__body'>
@@ -49,12 +89,13 @@ const Home = () => {
                             <span className='badge badge--required'>Required</span>
                         </div>
                         <textarea
+                            value={jobDescription}
                             onChange={(e) => { setJobDescription(e.target.value) }}
                             className='panel__textarea'
                             placeholder={`Paste the full job description here...\ne.g. 'Senior Frontend Engineer at Google requires proficiency in React, TypeScript, and large-scale system design...'`}
                             maxLength={5000}
                         />
-                        <div className='char-counter'>0 / 5000 chars</div>
+                        <div className='char-counter'>{jobDescription.length} / 5000 chars</div>
                     </div>
 
                     {/* Vertical Divider */}
@@ -79,9 +120,9 @@ const Home = () => {
                                 <span className='dropzone__icon'>
                                     <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="16 16 12 12 8 16" /><line x1="12" y1="12" x2="12" y2="21" /><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3" /></svg>
                                 </span>
-                                <p className='dropzone__title'>Click to upload or drag &amp; drop</p>
-                                <p className='dropzone__subtitle'>PDF or DOCX (Max 5MB)</p>
-                                <input ref={resumeInputRef} hidden type='file' id='resume' name='resume' accept='.pdf,.docx' />
+                                <p className='dropzone__title'>{selectedFileName || "Click to upload or drag & drop"}</p>
+                                <p className='dropzone__subtitle'>PDF (Max 3MB)</p>
+                                <input ref={resumeInputRef} onChange={handleFileChange} hidden type='file' id='resume' name='resume' accept='.pdf' />
                             </label>
                         </div>
 
@@ -140,9 +181,9 @@ const Home = () => {
 
             {/* Page Footer */}
             <footer className='page-footer'>
-                <a href='#'>Privacy Policy</a>
-                <a href='#'>Terms of Service</a>
-                <a href='#'>Help Center</a>
+                <Link to='/privacy-policy'>Privacy Policy</Link>
+                <Link to='/terms-of-service'>Terms of Service</Link>
+                <Link to='/help-center'>Help Center</Link>
             </footer>
         </div>
     )
