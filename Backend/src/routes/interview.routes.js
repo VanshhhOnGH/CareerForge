@@ -39,4 +39,12 @@ interviewRouter.post("/resume/pdf/:interviewReportId", authMiddleware.authUser, 
 
 
 
+/**
+ * @route DELETE /api/interview/:interviewId
+ * @description delete an interview report belonging to the logged in user.
+ * @access private
+ */
+interviewRouter.delete("/:interviewId", authMiddleware.authUser, interviewController.deleteInterviewReportController)
+
+
 module.exports = interviewRouter

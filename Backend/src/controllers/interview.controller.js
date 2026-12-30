@@ -170,9 +170,33 @@ const generateResumePdfController = asyncHandler(async (req, res) => {
   res.send(pdfBuffer);
 });
 
+/**
+ * @description Controller to delete an interview report belonging to the logged in user.
+ */
+const deleteInterviewReportController = asyncHandler(async (req, res) => {
+  const { interviewId } = req.params;
+  assertValidObjectId(interviewId);
+
+  const deletedReport = await interviewReportModel.findOneAndDelete({
+    _id: interviewId,
+    user: req.user.id,
+  });
+
+  if (!deletedReport) {
+    throw new ApiError(404, "Interview report not found.");
+  }
+
+  res.status(200).json({
+    success: true,
+    message: "Interview report deleted successfully.",
+    deletedId: interviewId,
+  });
+});
+
 module.exports = {
   generateInterViewReportController,
   getInterviewReportByIdController,
   getAllInterviewReportsController,
   generateResumePdfController,
+  deleteInterviewReportController,
 };

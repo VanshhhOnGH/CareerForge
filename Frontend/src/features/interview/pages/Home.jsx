@@ -18,15 +18,41 @@ const BrandLogo = () => (
 
 const Home = () => {
 
-    const { loading, error, clearError, generateReport, reports } = useInterview()
+    const { loading, error, clearError, generateReport, reports, deleteReport } = useInterview()
     const { user, handleLogout } = useAuth()
     const [ jobDescription, setJobDescription ] = useState("")
     const [ selfDescription, setSelfDescription ] = useState("")
     const [ selectedFileName, setSelectedFileName ] = useState("")
     const [ localError, setLocalError ] = useState("")
+    const [ deletingId, setDeletingId ] = useState(null)
     const resumeInputRef = useRef()
+    const reportsRowRef = useRef()
 
     const navigate = useNavigate()
+
+    const scrollReports = (direction) => {
+        if (!reportsRowRef.current) return
+        const scrollAmount = Math.max(280, reportsRowRef.current.clientWidth * 0.75)
+        reportsRowRef.current.scrollBy({
+            left: direction === "left" ? -scrollAmount : scrollAmount,
+            behavior: "smooth",
+        })
+    }
+
+    const handleDeleteReport = async (e, reportId, title) => {
+        e.stopPropagation()
+        if (deletingId) return
+
+        const confirmed = window.confirm(`Delete "${title || 'Untitled Position'}"? This cannot be undone.`)
+        if (!confirmed) return
+
+        setDeletingId(reportId)
+        try {
+            await deleteReport(reportId)
+        } finally {
+            setDeletingId(null)
+        }
+    }
 
     const onLogout = async () => {
         await handleLogout()
@@ -235,25 +261,75 @@ const Home = () => {
                 </div>
             </section>
 
-            {/* Recent Reports List (stat-card inspired frames) */}
+            {/* Recent Reports List (horizontal scrollable carousel with delete buttons) */}
             {reports.length > 0 && (
                 <section id='recent-plans' className='recent-reports'>
                     <span className='recent-reports__pill'>Your workspace</span>
                     <h2 className='recent-reports__heading'>My Recent Interview Plans</h2>
-                    <ul className='reports-list'>
-                        {reports.map(report => {
-                            const scoreClass = report.matchScore >= 80 ? 'score--high' : report.matchScore >= 60 ? 'score--mid' : 'score--low'
-                            return (
-                                <li key={report._id} className='report-item' onClick={() => navigate(`/interview/${report._id}`)}>
-                                    <span className={`report-item__score ${scoreClass}`}>{report.matchScore}%</span>
-                                    <div>
-                                        <h3>{report.title || 'Untitled Position'}</h3>
-                                        <p className='report-meta'>Generated on {new Date(report.createdAt).toLocaleDateString()}</p>
-                                    </div>
-                                </li>
-                            )
-                        })}
-                    </ul>
+
+                    <div className='reports-carousel'>
+                        <ul ref={reportsRowRef} className='reports-list'>
+                            {reports.map(report => {
+                                const scoreClass = report.matchScore >= 80 ? 'score--high' : report.matchScore >= 60 ? 'score--mid' : 'score--low'
+                                const isDeleting = deletingId === report._id
+                                return (
+                                    <li key={report._id} className='report-item' onClick={() => navigate(`/interview/${report._id}`)}>
+                                        <div className='report-item__top'>
+                                            <span className={`report-item__score ${scoreClass}`}>{report.matchScore}%</span>
+                                            <button
+                                                type='button'
+                                                className='report-item__delete'
+                                                disabled={isDeleting}
+                                                onClick={(e) => handleDeleteReport(e, report._id, report.title)}
+                                                aria-label={`Delete ${report.title || 'interview report'}`}
+                                                title='Delete report'
+                                            >
+                                                <svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
+                                                    <polyline points='3 6 5 6 21 6' />
+                                                    <path d='M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6' />
+                                                    <path d='M10 11v6' />
+                                                    <path d='M14 11v6' />
+                                                    <path d='M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2' />
+                                                </svg>
+                                            </button>
+                                        </div>
+                                        <div>
+                                            <h3>{report.title || 'Untitled Position'}</h3>
+                                            <p className='report-meta'>Generated on {new Date(report.createdAt).toLocaleDateString()}</p>
+                                        </div>
+                                    </li>
+                                )
+                            })}
+                        </ul>
+
+                        {reports.length > 3 && (
+                            <div className='reports-controls'>
+                                <button
+                                    type='button'
+                                    className='reports-controls__btn'
+                                    onClick={() => scrollReports('left')}
+                                    aria-label='Scroll left'
+                                >
+                                    <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
+                                        <line x1='19' y1='12' x2='5' y2='12' />
+                                        <polyline points='12 19 5 12 12 5' />
+                                    </svg>
+                                </button>
+                                <span className='reports-controls__count'>{reports.length} saved plans</span>
+                                <button
+                                    type='button'
+                                    className='reports-controls__btn'
+                                    onClick={() => scrollReports('right')}
+                                    aria-label='Scroll right'
+                                >
+                                    <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
+                                        <line x1='5' y1='12' x2='19' y2='12' />
+                                        <polyline points='12 5 19 12 12 19' />
+                                    </svg>
+                                </button>
+                            </div>
+                        )}
+                    </div>
                 </section>
             )}
 

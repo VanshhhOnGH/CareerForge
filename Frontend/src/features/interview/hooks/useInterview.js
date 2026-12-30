@@ -1,4 +1,4 @@
-import { getAllInterviewReports, generateInterviewReport, getInterviewReportById, generateResumePdf } from "../services/interview.api"
+import { getAllInterviewReports, generateInterviewReport, getInterviewReportById, generateResumePdf, deleteInterviewReport } from "../services/interview.api"
 import { useContext, useEffect } from "react"
 import { InterviewContext } from "../interview.context"
 import { useParams } from "react-router"
@@ -88,6 +88,19 @@ export const useInterview = () => {
         }
     }
 
+    const deleteReport = async (id) => {
+        setError(null)
+        try {
+            await deleteInterviewReport(id)
+            setReports((prev) => prev.filter((item) => item._id !== id))
+            return true
+        } catch (err) {
+            const message = await parseApiError(err, "Failed to delete interview report.")
+            setError(message)
+            return false
+        }
+    }
+
     useEffect(() => {
         if (interviewId) {
             getReportById(interviewId)
@@ -96,6 +109,6 @@ export const useInterview = () => {
         }
     }, [ interviewId ])
 
-    return { loading, pdfLoading, report, reports, error, clearError, generateReport, getReportById, getReports, getResumePdf }
+    return { loading, pdfLoading, report, reports, error, clearError, generateReport, getReportById, getReports, getResumePdf, deleteReport }
 
 }

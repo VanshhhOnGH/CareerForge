@@ -196,7 +196,6 @@ const Interview = () => {
 
             {/* Result Hero */}
             <section className='result-hero'>
-                <span className='result-hero__pill'>Interview Strategy Ready</span>
                 <h1 className='result-hero__title'>
                     <span className='highlight'>{report.title || 'Interview Report'}</span>
                 </h1>
@@ -364,12 +363,13 @@ const Interview = () => {
                     <div className='result-footer__columns'>
                         <div className='result-footer__col'>
                             <Link to='/'>Create New Plan</Link>
-                            <Link to='/help-center'>Help Center</Link>
+                            
                         </div>
                         <div className='result-footer__col'>
                             <Link to='/privacy-policy'>Privacy Policy</Link>
                             <Link to='/terms-of-service'>Terms of Service</Link>
-                            <button type='button' onClick={onLogout}>Logout</button>
+                            <Link to='/help-center'>Help Center</Link>
+                            
                         </div>
                     </div>
                 </div>
