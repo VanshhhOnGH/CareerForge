@@ -1,14 +1,10 @@
-@use "sass:color";
-
-$bg-page: #0d1117;
-$bg-card: #161b22;
-$border-color: #2a3348;
-$text-primary: #e6edf3;
-$text-muted: #7d8590;
-$accent: #ff2d78;
-$error-bg: rgba(255, 77, 77, 0.12);
-$error-border: rgba(255, 77, 77, 0.4);
-$error-text: #ff8b8b;
+$bg-page: #08060e;
+$border-color: rgba(255, 255, 255, 0.1);
+$text-primary: #f6f5fb;
+$text-muted: #9892ab;
+$error-bg: rgba(248, 113, 113, 0.12);
+$error-border: rgba(248, 113, 113, 0.36);
+$error-text: #fca5a5;
 
 .error-banner {
     display: flex;
@@ -16,13 +12,14 @@ $error-text: #ff8b8b;
     justify-content: space-between;
     gap: 0.75rem;
     width: 100%;
-    padding: 0.85rem 1rem;
+    padding: 0.85rem 1.05rem;
     background-color: $error-bg;
     border: 1px solid $error-border;
-    border-radius: 0.5rem;
+    border-radius: 0.85rem;
     color: $error-text;
     font-size: 0.875rem;
     line-height: 1.45;
+    backdrop-filter: blur(12px);
 
     &__content {
         display: flex;
@@ -53,7 +50,10 @@ $error-text: #ff8b8b;
 .error-boundary {
     min-height: 100vh;
     width: 100%;
-    background-color: $bg-page;
+    background:
+        radial-gradient(55% 40% at 50% 0%, rgba(124, 77, 255, 0.3) 0%, transparent 72%),
+        radial-gradient(55% 40% at 50% 100%, rgba(91, 33, 182, 0.28) 0%, transparent 72%),
+        $bg-page;
     color: $text-primary;
     display: flex;
     align-items: center;
@@ -62,33 +62,39 @@ $error-text: #ff8b8b;
 
     &__card {
         width: 100%;
-        max-width: 560px;
-        background-color: $bg-card;
+        max-width: 540px;
+        background: linear-gradient(180deg, rgba(20, 16, 32, 0.92) 0%, rgba(12, 9, 20, 0.96) 100%);
         border: 1px solid $border-color;
-        border-radius: 1rem;
-        padding: 2rem;
+        border-radius: 1.35rem;
+        padding: 2.25rem;
         display: flex;
         flex-direction: column;
         gap: 1rem;
         text-align: center;
+        backdrop-filter: blur(18px);
+        box-shadow:
+            0 0 0 5px rgba(255, 255, 255, 0.025),
+            0 24px 70px rgba(0, 0, 0, 0.65);
     }
 
     &__title {
-        font-size: 1.5rem;
-        color: $text-primary;
+        font-size: 1.6rem;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        color: #ffffff;
     }
 
     &__message {
-        font-size: 0.95rem;
+        font-size: 0.94rem;
         color: $text-muted;
         line-height: 1.6;
     }
 
     &__details {
         text-align: left;
-        background-color: #0b0f14;
+        background-color: #09070f;
         border: 1px solid $error-border;
-        border-radius: 0.5rem;
+        border-radius: 0.7rem;
         padding: 0.85rem;
         font-size: 0.78rem;
         color: $error-text;
@@ -104,12 +110,13 @@ $error-text: #ff8b8b;
     }
 
     &__btn-secondary {
-        background-color: transparent;
-        border: 1px solid $border-color;
+        background-color: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.14);
         color: $text-primary;
 
         &:hover {
-            background-color: color.adjust($bg-card, $lightness: 5%);
+            background-color: rgba(139, 92, 246, 0.16);
+            border-color: rgba(196, 181, 253, 0.4);
         }
     }
 }

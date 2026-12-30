@@ -1,20 +1,111 @@
 @use "./style/button.scss";
 
+:root {
+    --cf-bg: #08060e;
+    --cf-bg-elevated: #110e1c;
+    --cf-surface: #151223;
+    --cf-input: #0d0a16;
+    --cf-border: rgba(255, 255, 255, 0.08);
+    --cf-border-strong: rgba(167, 139, 250, 0.35);
+    --cf-text: #f6f5fb;
+    --cf-muted: #9892ab;
+    --cf-accent: #8b5cf6;
+    --cf-accent-bright: #c4b5fd;
+    --cf-accent-deep: #4c1d95;
+}
+
 * {
-    margin: 0%;
-    padding: 0%;
+    margin: 0;
+    padding: 0;
     box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
 }
 
 html,
 body,
 #root {
     width: 100%;
-    background-color: #161616;
-    color: whitesmoke;
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+    min-height: 100%;
+    background-color: var(--cf-bg);
+    color: var(--cf-text);
+    font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
 }
 
-.highlight{
-    color: #d20d3b;
+.highlight {
+    background: linear-gradient(135deg, #ffffff 10%, #c4b5fd 60%, #8b5cf6 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+/* Shared loading screen matching the ambient obsidian + violet theme */
+.loading-screen {
+    min-height: 100vh;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    background:
+        radial-gradient(60% 45% at 50% 0%, rgba(124, 77, 255, 0.35) 0%, transparent 70%),
+        var(--cf-bg);
+    color: var(--cf-text);
+    text-align: center;
+    padding: 2rem;
+
+    h1 {
+        font-size: 1.5rem;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+    }
+
+    p {
+        color: var(--cf-muted);
+        font-size: 0.92rem;
+    }
+}
+
+.cf-spinner {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 3px solid rgba(196, 181, 253, 0.18);
+    border-top-color: #c4b5fd;
+    animation: cf-spin 0.85s linear infinite;
+}
+
+@keyframes cf-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Shared brand logo mark */
+.cf-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    color: var(--cf-text);
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 1.05rem;
+    letter-spacing: -0.02em;
+
+    &__mark {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, #ffffff 0%, #c4b5fd 100%);
+        color: #09070f;
+        box-shadow: 0 0 18px rgba(139, 92, 246, 0.45);
+        flex-shrink: 0;
+    }
 }

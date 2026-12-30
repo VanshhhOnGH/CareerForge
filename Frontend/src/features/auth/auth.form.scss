@@ -1,44 +1,105 @@
-main{
+.auth-page {
     min-height: 100vh;
     width: 100%;
-
+    padding: 2rem 1.25rem;
     display: flex;
+    flex-direction: column;
     justify-content: center;
     align-items: center;
+    gap: 1.5rem;
+    background:
+        radial-gradient(50% 45% at 50% 0%, rgba(124, 77, 255, 0.36) 0%, transparent 70%),
+        radial-gradient(55% 40% at 50% 100%, rgba(91, 33, 182, 0.34) 0%, transparent 72%),
+        #08060e;
 
-
-    .form-container{
-        min-width: 350px;
-
+    .form-container {
+        width: 100%;
+        max-width: 410px;
+        background: linear-gradient(180deg, rgba(22, 17, 36, 0.92) 0%, rgba(13, 10, 22, 0.96) 100%);
+        border: 1px solid rgba(255, 255, 255, 0.11);
+        border-radius: 1.35rem;
+        padding: 2.15rem;
         display: flex;
         flex-direction: column;
-        gap: 1rem;
-    }
+        gap: 1.25rem;
+        backdrop-filter: blur(18px);
+        box-shadow:
+            0 0 0 5px rgba(255, 255, 255, 0.025),
+            0 24px 70px rgba(0, 0, 0, 0.7),
+            0 0 50px rgba(124, 77, 255, 0.14);
 
-    form{
-        display: flex;
-        flex-direction: column;
-        gap: 0.75rem;
-    }
+        h1 {
+            font-size: 1.7rem;
+            font-weight: 600;
+            letter-spacing: -0.025em;
+            color: #ffffff;
+        }
 
-    .input-group{
-        display: flex;
-        flex-direction: column;
-
-        gap: 0.5rem;
-
-
-        input{
-            border: none;
-            outline: none;
-            padding-inline: 1rem;
-            padding-block: 0.75rem;
-            border-radius: 0.75rem;
+        .auth-subtitle {
+            margin-top: -0.8rem;
+            font-size: 0.88rem;
+            color: #9892ab;
         }
     }
 
-    a{
-        color: #e1034d;
+    form {
+        display: flex;
+        flex-direction: column;
+        gap: 0.95rem;
+    }
+
+    .input-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+
+        label {
+            font-size: 0.82rem;
+            font-weight: 500;
+            color: #e9e4ff;
+        }
+
+        input {
+            background-color: #0c0915;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            outline: none;
+            color: #f6f5fb;
+            font-family: inherit;
+            font-size: 0.9rem;
+            padding: 0.8rem 1rem;
+            border-radius: 0.8rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+
+            &::placeholder {
+                color: rgba(152, 146, 171, 0.65);
+            }
+
+            &:focus {
+                border-color: rgba(167, 139, 250, 0.62);
+                box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.16);
+            }
+        }
+    }
+
+    .button {
+        margin-top: 0.35rem;
+        width: 100%;
+    }
+
+    .auth-footer {
+        font-size: 0.86rem;
+        color: #9892ab;
+        text-align: center;
+    }
+
+    a {
+        color: #c4b5fd;
         text-decoration: none;
+        font-weight: 500;
+
+        &:hover {
+            color: #ffffff;
+            text-decoration: underline;
+        }
     }
 }

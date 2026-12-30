@@ -21,14 +21,29 @@ const Login = () => {
     }
 
     if (loading) {
-        return (<main><h1>Loading.......</h1></main>)
+        return (
+            <main className='loading-screen'>
+                <div className='cf-spinner' />
+                <h1>Loading...</h1>
+            </main>
+        )
     }
 
 
     return (
-        <main>
+        <main className="auth-page">
+            <Link to="/" className="cf-brand">
+                <span className="cf-brand__mark" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2l2.6 6.8L21.5 11l-6.9 2.2L12 20l-2.6-6.8L2.5 11l6.9-2.2L12 2z" />
+                    </svg>
+                </span>
+                <span>CareerForge</span>
+            </Link>
+
             <div className="form-container">
-                <h1>Login</h1>
+                <h1>Welcome back</h1>
+                <p className="auth-subtitle">Sign in to access your interview plans.</p>
                 <ErrorBanner message={error} onDismiss={clearError} />
                 <form onSubmit={handleSubmit}>
                     <div className="input-group">
@@ -49,7 +64,7 @@ const Login = () => {
                     </div>
                     <button className='button primary-button' >Login</button>
                 </form>
-                <p>Don't have an account? <Link to={"/register"} >Register</Link> </p>
+                <p className="auth-footer">Don't have an account? <Link to={"/register"} >Register</Link> </p>
             </div>
         </main>
     )
