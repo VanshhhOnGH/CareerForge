@@ -13,12 +13,20 @@ app.set("trust proxy", 1);
 
 /**
  * Build allowed CORS origins list.
- * Supports comma-separated origins in `CLIENT_URL` and automatically trims trailing slashes.
+ * Supports comma-separated origins in `CLIENT_URL`, strips trailing slashes,
+ * and adds `https://` automatically if a hostname was entered without a protocol.
  * Example: CLIENT_URL=https://my-frontend.vercel.app,http://localhost:5173
  */
+function normalizeOrigin(raw = "") {
+  const trimmed = raw.trim().replace(/\/+$/, "");
+  if (!trimmed) return "";
+  if (/^https?:\/\//i.test(trimmed)) return trimmed.toLowerCase();
+  return `https://${trimmed.toLowerCase()}`;
+}
+
 const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173")
   .split(",")
-  .map((origin) => origin.trim().replace(/\/+$/, ""))
+  .map(normalizeOrigin)
   .filter(Boolean);
 
 app.use(express.json());
@@ -29,14 +37,18 @@ app.use(
       // Allow non-browser tools (curl, Postman, health checks) with no Origin header
       if (!origin) return callback(null, true);
 
-      const normalized = origin.replace(/\/+$/, "");
+      const normalized = origin.trim().replace(/\/+$/, "").toLowerCase();
       if (allowedOrigins.includes(normalized)) {
         return callback(null, true);
       }
 
-      return callback(new Error(`CORS blocked for origin: ${origin}`));
+      // Log blocked origin for quick debugging in Vercel logs without throwing a 500 error
+      console.warn("[CORS BLOCKED]", { origin: normalized, allowedOrigins });
+      return callback(null, false);
     },
     credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
 
