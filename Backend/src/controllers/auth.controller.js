@@ -7,13 +7,23 @@ const asyncHandler = require("../utils/asyncHandler");
 
 /**
  * Shared cookie options for auth tokens.
- * Uses stricter security flags in production while working over HTTP on localhost in development.
+ * On separate deployed domains (e.g. frontend.vercel.app -> backend.vercel.app),
+ * cross-origin cookies require `sameSite: "none"` and `secure: true`.
  */
+const isCrossSiteProd =
+  process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
+
 const getCookieOptions = () => ({
   httpOnly: true,
-  sameSite: "lax",
-  secure: process.env.NODE_ENV === "production",
+  sameSite: isCrossSiteProd ? "none" : "lax",
+  secure: isCrossSiteProd,
   maxAge: 24 * 60 * 60 * 1000, // 1 day
+});
+
+const getClearCookieOptions = () => ({
+  httpOnly: true,
+  sameSite: isCrossSiteProd ? "none" : "lax",
+  secure: isCrossSiteProd,
 });
 
 /**
@@ -121,7 +131,7 @@ const logoutUserController = asyncHandler(async (req, res) => {
     await tokenBlacklistModel.create({ token });
   }
 
-  res.clearCookie("token");
+  res.clearCookie("token", getClearCookieOptions());
 
   res.status(200).json({
     success: true,

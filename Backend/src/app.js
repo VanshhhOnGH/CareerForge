@@ -1,37 +1,87 @@
-const express = require("express")
-const cookieParser = require("cookie-parser")
-const cors = require("cors")
-const { notFoundHandler, errorHandler } = require("./middlewares/error.middleware")
+const express = require("express");
+const cookieParser = require("cookie-parser");
+const cors = require("cors");
+const mongoose = require("mongoose");
+const connectToDB = require("./config/database");
+const asyncHandler = require("./utils/asyncHandler");
+const { notFoundHandler, errorHandler } = require("./middlewares/error.middleware");
 
-const app = express()
+const app = express();
 
-app.use(express.json())
-app.use(cookieParser())
-app.use(cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
-    credentials: true
-}))
+// Trust Vercel / reverse-proxy headers so secure cookies and client IPs work properly
+app.set("trust proxy", 1);
 
-/* Health check route (useful for testing & production monitoring) */
+/**
+ * Build allowed CORS origins list.
+ * Supports comma-separated origins in `CLIENT_URL` and automatically trims trailing slashes.
+ * Example: CLIENT_URL=https://my-frontend.vercel.app,http://localhost:5173
+ */
+const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173")
+  .split(",")
+  .map((origin) => origin.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
+
+app.use(express.json());
+app.use(cookieParser());
+app.use(
+  cors({
+    origin(origin, callback) {
+      // Allow non-browser tools (curl, Postman, health checks) with no Origin header
+      if (!origin) return callback(null, true);
+
+      const normalized = origin.replace(/\/+$/, "");
+      if (allowedOrigins.includes(normalized)) {
+        return callback(null, true);
+      }
+
+      return callback(new Error(`CORS blocked for origin: ${origin}`));
+    },
+    credentials: true,
+  })
+);
+
+/* Friendly root route so visiting the backend URL directly returns 200 */
+app.get("/", (req, res) => {
+  res.status(200).json({
+    success: true,
+    name: "CareerForge API",
+    status: "ok",
+    health: "/api/health",
+  });
+});
+
+/* Prevent browsers requesting /favicon.ico from logging noisy 404/500 errors */
+app.get("/favicon.ico", (req, res) => {
+  res.status(204).end();
+});
+
+/* Health check route (DB-free so it stays fast even during cold starts) */
 app.get("/api/health", (req, res) => {
-    res.status(200).json({
-        success: true,
-        status: "ok",
-        environment: process.env.NODE_ENV || "development"
-    })
-})
+  res.status(200).json({
+    success: true,
+    status: "ok",
+    environment: process.env.NODE_ENV || "development",
+    platform: process.env.VERCEL ? "vercel" : "node",
+    dbConnected: mongoose.connection.readyState === 1,
+  });
+});
+
+/* Ensure MongoDB is connected before running database-backed API routes */
+const ensureDB = asyncHandler(async (req, res, next) => {
+  await connectToDB();
+  next();
+});
 
 /* require all the routes here */
-const authRouter = require("./routes/auth.routes")
-const interviewRouter = require("./routes/interview.routes")
-
+const authRouter = require("./routes/auth.routes");
+const interviewRouter = require("./routes/interview.routes");
 
 /* using all the routes here */
-app.use("/api/auth", authRouter)
-app.use("/api/interview", interviewRouter)
+app.use("/api/auth", ensureDB, authRouter);
+app.use("/api/interview", ensureDB, interviewRouter);
 
 /* Error handling middlewares (must be registered AFTER all routes) */
-app.use(notFoundHandler)
-app.use(errorHandler)
+app.use(notFoundHandler);
+app.use(errorHandler);
 
-module.exports = app
+module.exports = app;

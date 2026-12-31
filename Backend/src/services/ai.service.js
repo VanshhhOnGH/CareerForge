@@ -1,10 +1,26 @@
 const { GoogleGenAI } = require("@google/genai");
 const { z } = require("zod");
-const puppeteer = require("puppeteer");
+const ApiError = require("../utils/ApiError");
 
-const ai = new GoogleGenAI({
-  apiKey: process.env.GOOGLE_GENAI_API_KEY,
-});
+/**
+ * Lazy-initialize the Gemini client so importing this module never throws
+ * on serverless cold starts before environment variables are checked.
+ */
+let aiClient = null;
+function getAiClient() {
+  if (!process.env.GOOGLE_GENAI_API_KEY) {
+    throw new ApiError(
+      500,
+      "GOOGLE_GENAI_API_KEY environment variable is not configured on the server."
+    );
+  }
+  if (!aiClient) {
+    aiClient = new GoogleGenAI({
+      apiKey: process.env.GOOGLE_GENAI_API_KEY,
+    });
+  }
+  return aiClient;
+}
 
 /**
  * Free-tier Gemini model selection with distinct fallback families.
@@ -46,7 +62,7 @@ async function callGeminiWithFallback({ contents, responseJsonSchema, timeoutMs 
     const timer = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
-      const response = await ai.models.generateContent({
+      const response = await getAiClient().models.generateContent({
         model,
         contents,
         config: {
@@ -483,18 +499,43 @@ function buildResumeHtml(data) {
  *  - Gently scales down ONLY if rendered content exceeds 1 A4 page height so the layout stays intact.
  *  - Always closes the browser inside `finally` to prevent leaked Chromium processes.
  */
+/**
+ * Launches a headless browser compatible with both:
+ *  - Local development (`puppeteer` with bundled Chrome)
+ *  - Vercel serverless (`puppeteer-core` + `@sparticuz/chromium-min`)
+ */
+const DEFAULT_CHROMIUM_PACK_URL =
+  process.env.CHROMIUM_PACK_URL ||
+  "https://github.com/Sparticuz/chromium/releases/download/v158.0.1/chromium-v158.0.1-pack.x64.tar";
+
+async function launchBrowser() {
+  if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
+    const chromium = require("@sparticuz/chromium-min");
+    const puppeteerCore = require("puppeteer-core");
+    return puppeteerCore.launch({
+      args: [...chromium.args, "--no-sandbox", "--disable-setuid-sandbox"],
+      defaultViewport: chromium.defaultViewport,
+      executablePath: await chromium.executablePath(DEFAULT_CHROMIUM_PACK_URL),
+      headless: chromium.headless,
+    });
+  }
+
+  const puppeteer = require("puppeteer");
+  return puppeteer.launch({
+    headless: true,
+    args: [
+      "--no-sandbox",
+      "--disable-setuid-sandbox",
+      "--disable-dev-shm-usage",
+    ],
+  });
+}
+
 async function generatePdfFromHtml(htmlContent) {
   let browser;
 
   try {
-    browser = await puppeteer.launch({
-      headless: true,
-      args: [
-        "--no-sandbox",
-        "--disable-setuid-sandbox",
-        "--disable-dev-shm-usage",
-      ],
-    });
+    browser = await launchBrowser();
 
     const page = await browser.newPage();
     page.setDefaultTimeout(20000);

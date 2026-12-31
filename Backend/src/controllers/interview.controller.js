@@ -26,11 +26,17 @@ const generateInterViewReportController = asyncHandler(async (req, res) => {
 
   if (req.file) {
     try {
-      const resumeContent = await new pdfParse.PDFParse(
-        Uint8Array.from(req.file.buffer),
-      ).getText();
+      const { CanvasFactory } = require("pdf-parse/worker");
+      const parser = new pdfParse.PDFParse({
+        data: Uint8Array.from(req.file.buffer),
+        CanvasFactory,
+      });
+      const resumeContent = await parser.getText();
       resumeText = resumeContent.text || "";
     } catch (parseError) {
+      if (process.env.NODE_ENV !== "production") {
+        console.error("[PDF PARSE ERROR]", parseError);
+      }
       throw new ApiError(
         400,
         "Could not read the uploaded resume file. Please upload a valid, text-based PDF."
