@@ -29,6 +29,10 @@ const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173")
   .map(normalizeOrigin)
   .filter(Boolean);
 
+// Allow this project's own Vercel preview URLs without opening CORS to unrelated sites
+const ownVercelPreviewPattern =
+  /^https:\/\/careerforge-[a-z0-9-]+-vanshhhonghs-projects\.vercel\.app$/i;
+
 app.use(express.json());
 app.use(cookieParser());
 app.use(
@@ -38,7 +42,7 @@ app.use(
       if (!origin) return callback(null, true);
 
       const normalized = origin.trim().replace(/\/+$/, "").toLowerCase();
-      if (allowedOrigins.includes(normalized)) {
+      if (allowedOrigins.includes(normalized) || ownVercelPreviewPattern.test(normalized)) {
         return callback(null, true);
       }
 
