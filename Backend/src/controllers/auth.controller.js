@@ -7,11 +7,11 @@ const asyncHandler = require("../utils/asyncHandler");
 
 /**
  * Shared cookie options for auth tokens.
- * On separate deployed domains (e.g. frontend.vercel.app -> backend.vercel.app),
+ * On separate deployed domains (e.g. Vercel frontend -> Render backend),
  * cross-origin cookies require `sameSite: "none"` and `secure: true`.
  */
 const isCrossSiteProd =
-  process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
+  process.env.NODE_ENV === "production" || Boolean(process.env.RENDER);
 
 const getCookieOptions = () => ({
   httpOnly: true,

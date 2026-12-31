@@ -500,26 +500,10 @@ function buildResumeHtml(data) {
  *  - Always closes the browser inside `finally` to prevent leaked Chromium processes.
  */
 /**
- * Launches a headless browser compatible with both:
- *  - Local development (`puppeteer` with bundled Chrome)
- *  - Vercel serverless (`puppeteer-core` + `@sparticuz/chromium-min`)
+ * Launches headless Chromium using standard `puppeteer` (works both locally and on Render).
+ * Lazy-loaded inside this function so importing the module stays fast.
  */
-const DEFAULT_CHROMIUM_PACK_URL =
-  process.env.CHROMIUM_PACK_URL ||
-  "https://github.com/Sparticuz/chromium/releases/download/v158.0.1/chromium-v158.0.1-pack.x64.tar";
-
 async function launchBrowser() {
-  if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
-    const chromium = require("@sparticuz/chromium-min");
-    const puppeteerCore = require("puppeteer-core");
-    return puppeteerCore.launch({
-      args: [...chromium.args, "--no-sandbox", "--disable-setuid-sandbox"],
-      defaultViewport: chromium.defaultViewport,
-      executablePath: await chromium.executablePath(DEFAULT_CHROMIUM_PACK_URL),
-      headless: chromium.headless,
-    });
-  }
-
   const puppeteer = require("puppeteer");
   return puppeteer.launch({
     headless: true,

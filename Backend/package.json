@@ -1,7 +1,7 @@
 {
   "name": "yt-genai",
   "version": "1.0.0",
-  "description": "",
+  "description": "CareerForge backend API",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -12,7 +12,6 @@
   "license": "ISC",
   "dependencies": {
     "@google/genai": "^1.52.0",
-    "@sparticuz/chromium-min": "^158.0.1",
     "axios": "^1.22.0",
     "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
@@ -23,11 +22,8 @@
     "mongoose": "^9.2.1",
     "multer": "^2.5.0",
     "pdf-parse": "^2.4.5",
-    "puppeteer-core": "^26.3.0",
+    "puppeteer": "^26.3.0",
     "zod": "^4.6.7",
     "zod-to-json-schema": "^3.25.1"
-  },
-  "devDependencies": {
-    "puppeteer": "^26.3.0"
   }
 }

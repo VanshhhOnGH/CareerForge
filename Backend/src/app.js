@@ -71,13 +71,13 @@ app.get("/favicon.ico", (req, res) => {
   res.status(204).end();
 });
 
-/* Health check route (DB-free so it stays fast even during cold starts) */
+/* Health check route (DB-free so Render health checks stay fast) */
 app.get("/api/health", (req, res) => {
   res.status(200).json({
     success: true,
     status: "ok",
     environment: process.env.NODE_ENV || "development",
-    platform: process.env.VERCEL ? "vercel" : "node",
+    platform: process.env.RENDER ? "render" : "node",
     dbConnected: mongoose.connection.readyState === 1,
   });
 });
