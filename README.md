@@ -2,6 +2,9 @@
 
 **AI-powered interview preparation platform & single-page tailored resume generator.**
 
+Live App: [https://careerforge-lilac-eta.vercel.app](https://careerforge-lilac-eta.vercel.app)  
+Backend API: [https://careerforge-umhd.onrender.com](https://careerforge-umhd.onrender.com) ([Health Check](https://careerforge-umhd.onrender.com/api/health))
+
 Paste a target job description, upload your resume PDF (or enter a short self-description), and CareerForge generates a structured interview strategy—complete with a match score, technical & behavioral questions, skill-gap severity breakdown, a 7-day preparation roadmap, and a clean single-page ATS-friendly PDF resume.
 
 ---
@@ -27,6 +30,7 @@ Paste a target job description, upload your resume PDF (or enter a short self-de
 | **AI & Validation** | Google Gemini API (`@google/genai`), Zod 4 |
 | **PDF Processing** | `pdf-parse` (resume extraction), Puppeteer (1-page A4 PDF generation) |
 | **Auth & Uploads** | JWT (`jsonwebtoken`), `bcryptjs`, `cookie-parser`, Multer (in-memory, 3MB PDF limit) |
+| **Deployment** | Frontend on Vercel, Backend on Render (`render.yaml`) |
 
 ---
 
@@ -34,14 +38,15 @@ Paste a target job description, upload your resume PDF (or enter a short self-de
 
 ```text
 CareerForge/
+├── render.yaml                        # Render Blueprint config for Backend web service
 ├── Backend/
 │   ├── server.js                      # Entry point, DB connection & process safety nets
 │   └── src/
 │       ├── app.js                     # Express app, CORS, routes, health check & error handlers
 │       ├── config/
-│       │   └── database.js            # MongoDB connection
+│       │   └── database.js            # Cached MongoDB connection
 │       ├── controllers/
-│       │   ├── auth.controller.js     # Register, login, logout, get-me
+│       │   ├── auth.controller.js     # Register, login, logout, get-me (cross-site cookies in prod)
 │       │   └── interview.controller.js# Generate, list, get, delete reports & export PDF
 │       ├── middlewares/
 │       │   ├── auth.middleware.js     # JWT cookie & blacklist verification
@@ -61,6 +66,7 @@ CareerForge/
 │           ├── asyncHandler.js        # Async controller error forwarder
 │           └── reportTitle.js         # Fallback title derivation helper
 └── Frontend/
+    ├── vercel.json                    # SPA rewrite rules for React Router on Vercel
     ├── index.html
     └── src/
         ├── App.jsx                    # ErrorBoundary + Auth & Interview providers
@@ -176,6 +182,33 @@ The app will open at `http://localhost:5173`.
 
 ---
 
+## Deployment
+
+### Backend — Render
+The root [render.yaml](render.yaml) configures the Backend as a Render Web Service:
+- **Root Directory:** `Backend`
+- **Build Command:** `npm install && npx puppeteer browsers install chrome`
+- **Start Command:** `npm start`
+- **Health Check Path:** `/api/health`
+- **Environment Variables:**
+  - `NODE_ENV=production`
+  - `PUPPETEER_CACHE_DIR=/opt/render/project/.cache/puppeteer`
+  - `MONGO_URI`
+  - `JWT_SECRET`
+  - `GOOGLE_GENAI_API_KEY`
+  - `CLIENT_URL` (your Vercel frontend URL; supports comma-separated origins)
+  - `GEMINI_MODEL=gemini-3.5-flash-lite`
+
+> **Note:** Render's free tier sleeps after ~15 minutes of inactivity, so the first request after waking up may take 30–50 seconds.
+
+### Frontend — Vercel
+- **Root Directory:** `Frontend`
+- [Frontend/vercel.json](Frontend/vercel.json) rewrites all routes to `/index.html` so React Router paths (e.g. `/login`, `/interview/:id`) work on page refresh.
+- **Environment Variable:**
+  - `VITE_API_URL=https://careerforge-umhd.onrender.com` (enable for both **Production** and **Preview** environments, then redeploy so Vite bakes it into the build).
+
+---
+
 ## Production Build & Scripts
 
 **Frontend (`Frontend/`):**
@@ -186,9 +219,9 @@ The app will open at `http://localhost:5173`.
 
 **Backend (`Backend/`):**
 - `npm run dev` — Start server with nodemon
-- `node server.js` — Run server in production (`NODE_ENV=production`)
+- `npm start` — Run server in production (`node server.js`)
 
-> **Note:** For production deployments, set `NODE_ENV=production` so error responses hide stack traces, auth cookies enable the `secure` flag over HTTPS, and `CLIENT_URL` points to your deployed frontend origin.
+> **Note:** In production (`NODE_ENV=production`), error responses hide stack traces, auth cookies automatically switch to `sameSite: "none"` + `secure: true` for cross-origin Vercel → Render authentication, and `CLIENT_URL` controls allowed CORS origins.
 
 ---
 
